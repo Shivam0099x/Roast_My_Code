@@ -1,0 +1,2 @@
+import type { Finding } from "@/types";
+export default function FindingCard({finding}:{finding:Finding}){return <article className="finding"><div className="finding-head"><span className={`severity severity-${finding.severity}`}>{finding.severity}</span><strong className="finding-title">{finding.title}</strong><span className="finding-meta">{finding.category}{finding.line?` · line ${finding.line}`:""}</span></div><p>{finding.explanation}</p><p><b>Try this:</b> {finding.suggestion}</p></article>}
