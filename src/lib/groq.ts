@@ -20,8 +20,8 @@ export async function roastCode(
   const chatModel = new ChatGroq({
     apiKey,
     model,
-    temperature: 0.7,
-    maxTokens: 3500,
+    temperature: 0.75,
+    maxTokens: 8000,
     maxRetries: 1,
   });
 

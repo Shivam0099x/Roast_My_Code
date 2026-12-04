@@ -2,7 +2,7 @@ import { z } from "zod";
 import { INTENSITIES, LANGUAGES } from "@/types";
 
 export const roastRequestSchema = z.object({
-  code: z.string().trim().min(1, "Paste some code first.").max(16000, "Keep the code under 16,000 characters."),
+  code: z.string().trim().min(1, "Paste some code first.").max(100000, "Keep the code under 100,000 characters."),
   language: z.enum(LANGUAGES),
   intensity: z.enum(INTENSITIES),
 });
@@ -15,7 +15,7 @@ const findingSchema = z.object({
 
 export const roastResultSchema = z.object({
   score: z.number().int().min(0).max(100), verdict: z.string().min(1).max(100),
-  roast: z.string().min(1).max(2500), summary: z.string().min(1).max(1500),
-  findings: z.array(findingSchema).max(30), improvedCode: z.string().max(20000),
-  improvements: z.array(z.string().min(1).max(500)).max(12),
+  roast: z.string().min(1).max(4000), summary: z.string().min(1).max(2500),
+  findings: z.array(findingSchema).max(50), improvedCode: z.string().max(100000),
+  improvements: z.array(z.string().min(1).max(500)).max(20),
 });
