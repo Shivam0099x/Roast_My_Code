@@ -6,7 +6,7 @@ import { Flame, ShieldCheck } from "lucide-react";
 import CodeEditor, { MAX_CODE_CHARS } from "@/components/CodeEditor";
 import RoastControls from "@/components/RoastControls";
 import RoastResults from "@/components/RoastResults";
-import type { Intensity, Language, RoastResult } from "@/types";
+import type { Intensity, Language, Persona, RoastResult } from "@/types";
 
 const loadingMessages = [
   "Bhai yeh kya likh diya… aankhein dhoni padengi 💀",
@@ -20,6 +20,7 @@ export default function Home() {
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState<Language>("JavaScript");
   const [intensity, setIntensity] = useState<Intensity>("savage");
+  const [persona, setPersona] = useState<Persona>("tech_lead");
   const [result, setResult] = useState<RoastResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -72,7 +73,7 @@ export default function Home() {
       const response = await fetch("/api/roast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, language, intensity }),
+        body: JSON.stringify({ code, language, intensity, persona }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -173,6 +174,8 @@ export default function Home() {
         <RoastControls
           intensity={intensity}
           onChange={setIntensity}
+          persona={persona}
+          onPersonaChange={setPersona}
           onSubmit={submit}
           loading={loading}
           disabled={!code.trim()}

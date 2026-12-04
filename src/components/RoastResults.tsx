@@ -1,7 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Clipboard, Code2, Flame, RotateCcw, Sparkles, Terminal } from "lucide-react";
+import { Check, Clipboard, Code2, Flame, RotateCcw, Sparkles, Square, Terminal, Volume2 } from "lucide-react";
 import type { RoastResult } from "@/types";
 import ScoreCard from "@/components/ScoreCard";
 import FindingCard from "@/components/FindingCard";
@@ -43,6 +43,42 @@ function toBulletPoints(text: string): string[] {
 export default function RoastResults({ result, onAgain }: { result: RoastResult; onAgain: () => void }) {
   const roastPoints = toBulletPoints(result.roast);
   const summaryPoints = toBulletPoints(result.summary);
+  const [speaking, setSpeaking] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, [result]);
+
+  function toggleVoiceRoast() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const synth = window.speechSynthesis;
+    if (speaking) {
+      synth.cancel();
+      setSpeaking(false);
+      return;
+    }
+
+    synth.cancel();
+    const text = roastPoints.join(". ");
+    const utterance = new SpeechSynthesisUtterance(text);
+    const voices = synth.getVoices();
+    const desiVoice =
+      voices.find((v) => v.lang.toLowerCase() === "en-in") ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ||
+      voices[0];
+    if (desiVoice) utterance.voice = desiVoice;
+    utterance.rate = 1.02;
+    utterance.pitch = 1.0;
+    utterance.onend = () => setSpeaking(false);
+    utterance.onerror = () => setSpeaking(false);
+
+    setSpeaking(true);
+    synth.speak(utterance);
+  }
 
   return (
     <motion.section
@@ -67,8 +103,27 @@ export default function RoastResults({ result, onAgain }: { result: RoastResult;
           transition={{ duration: 0.45, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
           className="editor-card analysis-card"
         >
-          <div className="panel-label">
-            <Flame size={12} style={{ verticalAlign: "-2px" }} /> The roast
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="panel-label !mb-0">
+              <Flame size={12} style={{ verticalAlign: "-2px" }} /> The roast
+            </div>
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={toggleVoiceRoast}
+              className="subtle-btn"
+              title="Listen to the Hinglish roast"
+            >
+              {speaking ? (
+                <>
+                  <Square size={11} className="text-[#ff756c] fill-[#ff756c]" /> Stop
+                </>
+              ) : (
+                <>
+                  <Volume2 size={13} className="text-[#ff825a]" /> Sunao Bhai
+                </>
+              )}
+            </motion.button>
           </div>
           <ul className="m-0 p-0 list-none grid gap-2.5">
             {roastPoints.map((point, i) => (

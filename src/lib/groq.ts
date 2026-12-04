@@ -1,14 +1,15 @@
 import { ChatGroq } from "@langchain/groq";
-import { roastPromptTemplate, TONE_BY_INTENSITY } from "@/lib/prompts";
+import { PERSONA_BY_ID, roastPromptTemplate, TONE_BY_INTENSITY } from "@/lib/prompts";
 import { roastResultSchema } from "@/lib/validations";
-import type { Intensity, Language, RoastResult } from "@/types";
+import type { Intensity, Language, Persona, RoastResult } from "@/types";
 
 export const DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile";
 
 export async function roastCode(
   code: string,
   language: Language,
-  intensity: Intensity
+  intensity: Intensity,
+  persona: Persona = "tech_lead"
 ): Promise<RoastResult> {
   const apiKey = process.env.GROQ_API_KEY?.trim();
   if (!apiKey) {
@@ -29,11 +30,13 @@ export async function roastCode(
   const chain = roastPromptTemplate.pipe(structuredLlm);
 
   const tone = TONE_BY_INTENSITY[intensity];
+  const personaPrompt = PERSONA_BY_ID[persona];
 
   let rawResult: unknown;
   try {
     rawResult = await chain.invoke({
       tone,
+      persona: personaPrompt,
       language,
       code,
     });

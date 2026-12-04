@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   try {
     const payload: unknown = await request.json();
     const input = roastRequestSchema.parse(payload);
-    return NextResponse.json(await roastCode(input.code, input.language, input.intensity));
+    return NextResponse.json(await roastCode(input.code, input.language, input.intensity, input.persona));
   } catch (error) {
     if (error instanceof ZodError) {
       const message = error.issues[0]?.message || "Please check your input.";

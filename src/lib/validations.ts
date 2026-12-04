@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { INTENSITIES, LANGUAGES } from "@/types";
+import { INTENSITIES, LANGUAGES, PERSONAS } from "@/types";
 
 export const roastRequestSchema = z.object({
   code: z.string().trim().min(1, "Paste some code first.").max(100000, "Keep the code under 100,000 characters."),
   language: z.enum(LANGUAGES),
   intensity: z.enum(INTENSITIES),
+  persona: z.enum(PERSONAS).default("tech_lead"),
 });
 
 const findingSchema = z.object({

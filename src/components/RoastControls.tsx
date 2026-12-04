@@ -1,7 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { Flame, ShieldCheck } from "lucide-react";
-import type { Intensity } from "@/types";
+import type { Intensity, Persona } from "@/types";
 
 const options: { value: Intensity; title: string; description: string }[] = [
   { value: "friendly", title: "Friendly", description: "Constructive & kind" },
@@ -9,15 +9,26 @@ const options: { value: Intensity; title: string; description: string }[] = [
   { value: "nuclear", title: "Nuclear", description: "Zero mercy 🔥" },
 ];
 
+const personas: { value: Persona; title: string; description: string }[] = [
+  { value: "tech_lead", title: "Angry Tech Lead", description: "9 AM call pe aa" },
+  { value: "mummy", title: "Mummy Mode", description: "Sharma ji ka beta" },
+  { value: "founder", title: "10x Founder", description: "Scale kaise karega?" },
+  { value: "baburao", title: "Baburao Style", description: "Utha le re baba" },
+];
+
 export default function RoastControls({
   intensity,
   onChange,
+  persona,
+  onPersonaChange,
   onSubmit,
   loading,
   disabled,
 }: {
   intensity: Intensity;
   onChange: (v: Intensity) => void;
+  persona: Persona;
+  onPersonaChange: (v: Persona) => void;
   onSubmit: () => void;
   loading: boolean;
   disabled: boolean;
@@ -57,6 +68,28 @@ export default function RoastControls({
             <br />
             We never run the code. <span style={{ color: "#52c991" }}>● Private by design</span>
           </div>
+        </div>
+      </div>
+
+      <div className="mb-5">
+        <span className="setting-label">Desi persona</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {personas.map((p) => {
+            const selected = persona === p.value;
+            return (
+              <motion.button
+                key={p.value}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
+                className={`option intensity-option relative ${selected ? "selected" : ""}`}
+                onClick={() => onPersonaChange(p.value)}
+                aria-pressed={selected}
+              >
+                <strong>{p.title}</strong>
+                <small>{p.description}</small>
+              </motion.button>
+            );
+          })}
         </div>
       </div>
 
