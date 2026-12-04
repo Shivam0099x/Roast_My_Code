@@ -142,7 +142,7 @@ export default function RoastResults({ result, onAgain }: { result: RoastResult;
             <CopyButton value={result.improvedCode} label="code" />
           </div>
         </div>
-        <pre className="improved-code">
+        <pre className="improved-code" data-lenis-prevent>
           <code>{result.improvedCode || "No changes suggested."}</code>
         </pre>
         {result.improvements.length > 0 && (

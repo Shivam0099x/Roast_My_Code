@@ -187,6 +187,7 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
         </div>
         <textarea
           className="code-input"
+          data-lenis-prevent
           value={code}
           onChange={(e) => onChange(e.target.value)}
           onScroll={handleScroll}
