@@ -2,9 +2,10 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Clipboard, Code2, Flame, RotateCcw, Sparkles, Square, Terminal, Volume2 } from "lucide-react";
-import type { RoastResult } from "@/types";
+import type { Language, RoastResult, Severity } from "@/types";
 import ScoreCard from "@/components/ScoreCard";
 import FindingCard from "@/components/FindingCard";
+import HighlightedCode from "@/components/HighlightedCode";
 
 function CopyButton({ value, label }: { value: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -40,10 +41,19 @@ function toBulletPoints(text: string): string[] {
     .filter(Boolean);
 }
 
-export default function RoastResults({ result, onAgain }: { result: RoastResult; onAgain: () => void }) {
+const filters: { label: string; value: Severity | "all" }[] = [
+  { label: "All", value: "all" },
+  { label: "Critical", value: "critical" },
+  { label: "High", value: "high" },
+  { label: "Medium", value: "medium" },
+];
+
+export default function RoastResults({ result, language, onAgain, onJumpToLine }: { result: RoastResult; language: Language; onAgain: () => void; onJumpToLine: (line: number) => void }) {
   const roastPoints = toBulletPoints(result.roast);
   const summaryPoints = toBulletPoints(result.summary);
   const [speaking, setSpeaking] = useState(false);
+  const [filter, setFilter] = useState<Severity | "all">("all");
+  const visibleFindings = filter === "all" ? result.findings : result.findings.filter((finding) => finding.severity === filter);
 
   useEffect(() => {
     return () => {
@@ -170,11 +180,20 @@ export default function RoastResults({ result, onAgain }: { result: RoastResult;
             {result.findings.length} {result.findings.length === 1 ? "finding" : "findings"}
           </span>
         </div>
+        {result.findings.length > 0 && (
+          <div className="severity-filters" role="group" aria-label="Filter findings by severity">
+            {filters.map(({ label, value }) => (
+              <button key={value} className={`filter-pill ${filter === value ? "active" : ""}`} aria-pressed={filter === value} onClick={() => setFilter(value)}>
+                {label}<span>{value === "all" ? result.findings.length : result.findings.filter((finding) => finding.severity === value).length}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {result.findings.length ? (
           <div className="finding-list">
-            {result.findings.map((f, i) => (
-              <FindingCard key={`${f.title}-${i}`} finding={f} index={i} />
-            ))}
+            {visibleFindings.length ? visibleFindings.map((f, i) => (
+              <FindingCard key={`${f.title}-${i}`} finding={f} index={i} onJumpToLine={onJumpToLine} />
+            )) : <div className="empty-findings">No {filter} findings in this review.</div>}
           </div>
         ) : (
           <div className="empty-findings">No concrete issues found. The code escaped this time. Don’t get cocky.</div>
@@ -198,7 +217,7 @@ export default function RoastResults({ result, onAgain }: { result: RoastResult;
           </div>
         </div>
         <pre className="improved-code" data-lenis-prevent>
-          <code>{result.improvedCode || "No changes suggested."}</code>
+          <HighlightedCode code={result.improvedCode || "No changes suggested."} language={language} />
         </pre>
         {result.improvements.length > 0 && (
           <ul className="improvements">

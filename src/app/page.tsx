@@ -22,6 +22,9 @@ export default function Home() {
   const [intensity, setIntensity] = useState<Intensity>("savage");
   const [persona, setPersona] = useState<Persona>("tech_lead");
   const [result, setResult] = useState<RoastResult | null>(null);
+  const [resultLanguage, setResultLanguage] = useState<Language>("JavaScript");
+  const [targetLine, setTargetLine] = useState<{ line: number; request: number } | null>(null);
+  const revisionRef = useRef(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [messageIndex, setMessageIndex] = useState(0);
@@ -81,6 +84,8 @@ export default function Home() {
     setLoading(true);
     setResult(null);
     setMessageIndex(0);
+    const submittedRevision = revisionRef.current;
+    const submittedLanguage = language;
 
     const timer = window.setInterval(
       () => setMessageIndex((i) => (i + 1) % loadingMessages.length),
@@ -97,6 +102,8 @@ export default function Home() {
       if (!response.ok) {
         throw new Error(data.error || "The roast failed. Please try again.");
       }
+      if (submittedRevision !== revisionRef.current) return;
+      setResultLanguage(submittedLanguage);
       setResult(data as RoastResult);
       window.setTimeout(() => {
         const el = document.getElementById("results");
@@ -122,6 +129,18 @@ export default function Home() {
     } else {
       window.scrollTo({ top: 0 });
     }
+  }
+
+  function updateCode(nextCode: string) {
+    revisionRef.current += 1;
+    setCode(nextCode);
+    setResult(null);
+  }
+
+  function updateLanguage(nextLanguage: Language) {
+    revisionRef.current += 1;
+    setLanguage(nextLanguage);
+    setResult(null);
   }
 
   return (
@@ -195,7 +214,7 @@ export default function Home() {
           </p>
         </motion.section>
 
-        <CodeEditor code={code} onChange={setCode} language={language} onLanguageChange={setLanguage} />
+        <CodeEditor code={code} onChange={updateCode} language={language} onLanguageChange={updateLanguage} targetLine={targetLine} />
 
         <RoastControls
           intensity={intensity}
@@ -237,7 +256,7 @@ export default function Home() {
           )}
         </AnimatePresence>
 
-        {result && <RoastResults result={result} onAgain={reset} />}
+        {result && <RoastResults result={result} language={resultLanguage} onAgain={reset} onJumpToLine={(line) => setTargetLine((previous) => ({ line, request: (previous?.request ?? 0) + 1 }))} />}
 
         <footer className="footer">
           <ShieldCheck size={12} style={{ verticalAlign: "-2px" }} /> Your source code is analyzed, never executed.

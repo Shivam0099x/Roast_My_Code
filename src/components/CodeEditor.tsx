@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Code2, FileUp, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import type { Language } from "@/types";
+import HighlightedCode from "@/components/HighlightedCode";
 
 export const MAX_CODE_CHARS = 100_000;
 
@@ -11,6 +12,7 @@ type Props = {
   onChange: (code: string) => void;
   language: Language;
   onLanguageChange: (language: Language) => void;
+  targetLine?: { line: number; request: number } | null;
 };
 
 const languages: Language[] = ["JavaScript", "TypeScript", "Python", "Java", "C++", "Go", "PHP", "Other"];
@@ -35,17 +37,37 @@ const EXAMPLE_MEME_LOADERS = [
   
 ];
 
-export default function CodeEditor({ code, onChange, language, onLanguageChange }: Props) {
+export default function CodeEditor({ code, onChange, language, onLanguageChange, targetLine }: Props) {
   const lines = useMemo(() => Math.max(14, code.split("\n").length), [code]);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const highlightRef = useRef<HTMLPreElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (lineNumbersRef.current && textareaRef.current) {
       lineNumbersRef.current.scrollTop = textareaRef.current.scrollTop;
     }
+    if (highlightRef.current && textareaRef.current) {
+      highlightRef.current.scrollTop = textareaRef.current.scrollTop;
+      highlightRef.current.scrollLeft = textareaRef.current.scrollLeft;
+    }
   }, [code]);
+
+  useEffect(() => {
+    if (!targetLine || !textareaRef.current) return;
+    const textarea = textareaRef.current;
+    const allLines = code.split("\n");
+    const line = Math.min(Math.max(1, targetLine.line), allLines.length);
+    const start = allLines.slice(0, line - 1).reduce((length, part) => length + part.length + 1, 0);
+    textarea.focus({ preventScroll: true });
+    textarea.setSelectionRange(start, start + allLines[line - 1].length);
+    const lineHeight = parseFloat(window.getComputedStyle(textarea).lineHeight);
+    textarea.scrollTop = Math.max(0, (line - 1) * lineHeight - textarea.clientHeight / 2);
+    if (lineNumbersRef.current) lineNumbersRef.current.scrollTop = textarea.scrollTop;
+    if (highlightRef.current) highlightRef.current.scrollTop = textarea.scrollTop;
+    textarea.closest(".editor-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [targetLine]);
   const [isDragging, setIsDragging] = useState(false);
   const [aiStatus, setAiStatus] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -58,6 +80,10 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
   function handleScroll(e: React.UIEvent<HTMLTextAreaElement>) {
     if (lineNumbersRef.current) {
       lineNumbersRef.current.scrollTop = e.currentTarget.scrollTop;
+    }
+    if (highlightRef.current) {
+      highlightRef.current.scrollTop = e.currentTarget.scrollTop;
+      highlightRef.current.scrollLeft = e.currentTarget.scrollLeft;
     }
   }
 
@@ -207,9 +233,11 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
         <div ref={lineNumbersRef} className="line-numbers overflow-hidden">
           {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
         </div>
+        <pre ref={highlightRef} className="code-highlight" aria-hidden="true"><HighlightedCode code={code + "\n"} language={language} /></pre>
         <textarea
           ref={textareaRef}
           className="code-input"
+          wrap="off"
           data-lenis-prevent
           value={code}
           onChange={(e) => onChange(e.target.value)}
