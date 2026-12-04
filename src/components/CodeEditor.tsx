@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Code2, FileUp, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import type { Language } from "@/types";
@@ -31,12 +31,21 @@ const EXAMPLE_MEME_LOADERS = [
   "StackOverflow se copy-paste ho raha hai… 📋",
   "Ekdum fresh bugs ready ho rahe hain… 🪲",
   "Senior dev ko bula rahe hain… ☕",
+  "AI se example generate karwa rahe hain… 🤖",
+  
 ];
 
 export default function CodeEditor({ code, onChange, language, onLanguageChange }: Props) {
   const lines = useMemo(() => Math.max(14, code.split("\n").length), [code]);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (lineNumbersRef.current && textareaRef.current) {
+      lineNumbersRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  }, [code]);
   const [isDragging, setIsDragging] = useState(false);
   const [aiStatus, setAiStatus] = useState<string | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
@@ -65,7 +74,7 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
     const memeTimer = window.setInterval(() => {
       idx = (idx + 1) % EXAMPLE_MEME_LOADERS.length;
       setAiStatus(EXAMPLE_MEME_LOADERS[idx]);
-    }, 1200);
+    }, 2200);
     try {
       const res = await fetch("/api/editor-ai", {
         method: "POST",
@@ -199,6 +208,7 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
           {Array.from({ length: lines }, (_, i) => i + 1).join("\n")}
         </div>
         <textarea
+          ref={textareaRef}
           className="code-input"
           data-lenis-prevent
           value={code}

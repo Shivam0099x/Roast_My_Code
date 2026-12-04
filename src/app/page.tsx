@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Lenis from "lenis";
 import { AnimatePresence, motion } from "framer-motion";
 import { Flame, ShieldCheck } from "lucide-react";
@@ -25,6 +25,7 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [messageIndex, setMessageIndex] = useState(0);
+  const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     const splashTimer = window.setTimeout(() => setShowSplash(false), 1400);
@@ -33,10 +34,11 @@ export default function Home() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      duration: 1.1,
+      duration: 1.05,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
     });
+    lenisRef.current = lenis;
     let rafId = 0;
     function raf(time: number) {
       lenis.raf(time);
@@ -46,8 +48,24 @@ export default function Home() {
     return () => {
       cancelAnimationFrame(rafId);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const lenis = lenisRef.current;
+    if (!lenis) return;
+    if (showSplash) {
+      lenis.stop();
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+      lenis.start();
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [showSplash]);
 
   async function submit() {
     if (!code.trim()) {
@@ -80,10 +98,14 @@ export default function Home() {
         throw new Error(data.error || "The roast failed. Please try again.");
       }
       setResult(data as RoastResult);
-      window.setTimeout(
-        () => document.getElementById("results")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-        80
-      );
+      window.setTimeout(() => {
+        const el = document.getElementById("results");
+        if (el && lenisRef.current) {
+          lenisRef.current.scrollTo(el, { offset: -88 });
+        } else {
+          el?.scrollIntoView({ block: "start" });
+        }
+      }, 100);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong. Please try again.");
     } finally {
@@ -95,7 +117,11 @@ export default function Home() {
   function reset() {
     setResult(null);
     setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0);
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }
 
   return (
