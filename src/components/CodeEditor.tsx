@@ -26,6 +26,13 @@ const extMap: Record<Language, string> = {
   Other: "txt",
 };
 
+const EXAMPLE_MEME_LOADERS = [
+  "Naya bakra code dhoondh rahe hain… 🐐",
+  "StackOverflow se copy-paste ho raha hai… 📋",
+  "Ekdum fresh bugs ready ho rahe hain… 🪲",
+  "Senior dev ko bula rahe hain… ☕",
+];
+
 export default function CodeEditor({ code, onChange, language, onLanguageChange }: Props) {
   const lines = useMemo(() => Math.max(14, code.split("\n").length), [code]);
   const lineNumbersRef = useRef<HTMLDivElement>(null);
@@ -53,7 +60,12 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
   async function generateExample() {
     if (isBusy) return;
     setAiError(null);
-    setAiStatus(`Generating ${language} example…`);
+    let idx = 0;
+    setAiStatus(EXAMPLE_MEME_LOADERS[0]);
+    const memeTimer = window.setInterval(() => {
+      idx = (idx + 1) % EXAMPLE_MEME_LOADERS.length;
+      setAiStatus(EXAMPLE_MEME_LOADERS[idx]);
+    }, 1200);
     try {
       const res = await fetch("/api/editor-ai", {
         method: "POST",
@@ -66,6 +78,7 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
     } catch (e) {
       setAiError(e instanceof Error ? e.message : "Failed to generate example.");
     } finally {
+      window.clearInterval(memeTimer);
       setAiStatus(null);
     }
   }

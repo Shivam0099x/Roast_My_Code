@@ -9,12 +9,14 @@ import RoastResults from "@/components/RoastResults";
 import type { Intensity, Language, RoastResult } from "@/types";
 
 const loadingMessages = [
-  "Inspecting your crimes against clean code…",
-  "Consulting senior developers…",
-  "Preparing emotional damage…",
+  "Bhai yeh kya likh diya… aankhein dhoni padengi 💀",
+  "Senior dev ne dekh liya toh job se nikaal dega…",
+  "Production server ro raha hai kone mein…",
+  "Chai pee le, tera roast garam ho raha hai ☕🔥",
 ];
 
 export default function Home() {
+  const [showSplash, setShowSplash] = useState(true);
   const [code, setCode] = useState("");
   const [language, setLanguage] = useState<Language>("JavaScript");
   const [intensity, setIntensity] = useState<Intensity>("savage");
@@ -22,6 +24,11 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [messageIndex, setMessageIndex] = useState(0);
+
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowSplash(false), 1400);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -92,6 +99,38 @@ export default function Home() {
 
   return (
     <div className="app-bg">
+      <AnimatePresence>
+        {showSplash && (
+          <motion.div
+            key="splash"
+            initial={{ opacity: 1 }}
+            exit={{ opacity: 0, transition: { duration: 0.4, ease: "easeOut" } }}
+            className="fixed inset-0 z-50 bg-[#070709] flex flex-col items-center justify-center gap-4 px-6 text-center"
+          >
+            <motion.div
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="brand-mark !h-14 !w-14 !rounded-2xl"
+            >
+              <Flame size={28} fill="white" color="white" />
+            </motion.div>
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.15, duration: 0.35 }}
+              className="text-base sm:text-lg font-medium text-[#f4f3f1]"
+              style={{ fontFamily: "var(--display)" }}
+            >
+              Aaja bhai, tera code bhi dekh lete hain… 🔥
+            </motion.p>
+            <span className="text-xs font-mono text-[#ff825a]">
+              LOADING EMOTIONAL DAMAGE IN HINGLISH
+            </span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       <motion.header
         initial={{ opacity: 0, y: -12 }}
         animate={{ opacity: 1, y: 0 }}
