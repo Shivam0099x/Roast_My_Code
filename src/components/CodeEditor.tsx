@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { Code2, FileUp, RotateCcw, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Code2, FileUp, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import type { Language } from "@/types";
 
 export const MAX_CODE_CHARS = 100_000;
@@ -12,16 +12,6 @@ type Props = {
   language: Language;
   onLanguageChange: (language: Language) => void;
 };
-
-const example = `function getUser(id) {
-  var users = [{id: 1, name: "Ada"}];
-  for (var i = 0; i <= users.length; i++) {
-    if (users[i].id == id) {
-      return users[i];
-    }
-  }
-  return null;
-}`;
 
 const languages: Language[] = ["JavaScript", "TypeScript", "Python", "Java", "C++", "Go", "PHP", "Other"];
 
@@ -41,10 +31,13 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
   const lineNumbersRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [aiStatus, setAiStatus] = useState<string | null>(null);
+  const [aiError, setAiError] = useState<string | null>(null);
 
   const usageRatio = Math.min(1, code.length / MAX_CODE_CHARS);
   const isNearLimit = code.length > MAX_CODE_CHARS * 0.85;
   const isOverLimit = code.length > MAX_CODE_CHARS;
+  const isBusy = aiStatus !== null;
 
   function handleScroll(e: React.UIEvent<HTMLTextAreaElement>) {
     if (lineNumbersRef.current) {
@@ -55,6 +48,56 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
   async function handleFile(file: File) {
     const text = await file.text();
     onChange(text.slice(0, MAX_CODE_CHARS));
+  }
+
+  async function generateExample() {
+    if (isBusy) return;
+    setAiError(null);
+    setAiStatus(`Generating ${language} example…`);
+    try {
+      const res = await fetch("/api/editor-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "example", language }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate example.");
+      if (typeof data.code === "string") onChange(data.code);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : "Failed to generate example.");
+    } finally {
+      setAiStatus(null);
+    }
+  }
+
+  async function handleLanguageSelect(nextLanguage: Language) {
+    if (nextLanguage === language) return;
+    const prevLanguage = language;
+    onLanguageChange(nextLanguage);
+
+    if (!code.trim()) return;
+
+    setAiError(null);
+    setAiStatus(`Converting to ${nextLanguage}…`);
+    try {
+      const res = await fetch("/api/editor-ai", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "convert",
+          code,
+          fromLanguage: prevLanguage,
+          toLanguage: nextLanguage,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Failed to convert to ${nextLanguage}.`);
+      if (typeof data.code === "string") onChange(data.code);
+    } catch (e) {
+      setAiError(e instanceof Error ? e.message : `Failed to convert to ${nextLanguage}.`);
+    } finally {
+      setAiStatus(null);
+    }
   }
 
   return (
@@ -103,6 +146,7 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
             whileTap={{ scale: 0.97 }}
             className="subtle-btn"
             onClick={() => fileInputRef.current?.click()}
+            disabled={isBusy}
             title="Upload a source file"
           >
             <FileUp size={12} /> Upload
@@ -111,15 +155,26 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             className="subtle-btn"
-            onClick={() => onChange(example)}
+            onClick={generateExample}
+            disabled={isBusy}
+            title="Generate a fresh AI example"
           >
-            <Sparkles size={12} /> Example
+            {aiStatus?.startsWith("Generating") ? (
+              <Loader2 size={12} className="animate-spin text-[#ff825a]" />
+            ) : (
+              <Sparkles size={12} />
+            )}
+            Example
           </motion.button>
           <motion.button
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
             className="subtle-btn"
-            onClick={() => onChange("")}
+            onClick={() => {
+              setAiError(null);
+              onChange("");
+            }}
+            disabled={isBusy}
           >
             <RotateCcw size={12} /> Clear
           </motion.button>
@@ -135,12 +190,27 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
           value={code}
           onChange={(e) => onChange(e.target.value)}
           onScroll={handleScroll}
+          disabled={isBusy}
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
           aria-label="Paste your source code"
-          placeholder={"// Paste your code here or drag & drop a file…\n// Up to 100,000 characters supported. We promise to be only a little mean."}
+          placeholder={"// Paste your code here or drag & drop a file…\n// Up to 100,000 characters supported. Click Example for a fresh snippet."}
         />
+        <AnimatePresence>
+          {isBusy && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-[#0b0b0e]/75 backdrop-blur-xs flex items-center justify-center pointer-events-none"
+            >
+              <span className="flex items-center gap-2 text-xs font-mono text-[#ff966e] border border-[#ff6b35]/35 bg-[#1a1210]/90 px-4 py-2 rounded-lg shadow-lg">
+                <Loader2 size={14} className="animate-spin" /> {aiStatus}
+              </span>
+            </motion.div>
+          )}
+        </AnimatePresence>
         {isDragging && (
           <div className="absolute inset-0 bg-[#0d0d0f]/85 backdrop-blur-xs flex items-center justify-center pointer-events-none">
             <span className="text-sm font-mono text-[#ff966e] border border-[#ff6b35]/40 bg-[#ff6b35]/10 px-4 py-2 rounded-lg">
@@ -150,13 +220,20 @@ export default function CodeEditor({ code, onChange, language, onLanguageChange 
         )}
       </div>
 
+      {aiError && (
+        <div className="px-4 py-2 text-xs text-[#ff9e96] bg-[#3a1716]/60 border-t border-[#793d3a]/50">
+          {aiError}
+        </div>
+      )}
+
       <div className="editor-footer">
         <span className="language-tag">
           <Code2 size={12} />
           <select
             aria-label="Programming language"
             value={language}
-            onChange={(e) => onLanguageChange(e.target.value as Language)}
+            disabled={isBusy}
+            onChange={(e) => void handleLanguageSelect(e.target.value as Language)}
             style={{ background: "transparent", border: 0, color: "inherit", outline: 0, cursor: "pointer" }}
           >
             {languages.map((l) => (
