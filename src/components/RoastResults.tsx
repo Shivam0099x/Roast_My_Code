@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Clipboard, Code2, Flame, RotateCcw, Sparkles, Square, Terminal, Volume2 } from "lucide-react";
+import { Check, Clipboard, Code2, Flame, RotateCcw, Sparkles, Square, Terminal, Volume2, Share2, Trophy } from "lucide-react";
 import type { Language, RoastResult, Severity } from "@/types";
 import ScoreCard from "@/components/ScoreCard";
 import FindingCard from "@/components/FindingCard";
@@ -53,7 +53,38 @@ export default function RoastResults({ result, language, onAgain, onJumpToLine }
   const summaryPoints = toBulletPoints(result.summary);
   const [speaking, setSpeaking] = useState(false);
   const [filter, setFilter] = useState<Severity | "all">("all");
+  const [shareUrl, setShareUrl] = useState(() => result.leaderboardStatus === "posted" && result.reviewId && typeof window !== "undefined" ? `${window.location.origin}/roast/${result.reviewId}` : "");
+  const [posted, setPosted] = useState(result.leaderboardStatus === "posted");
+  const [sharing, setSharing] = useState(false);
+  const [shareError, setShareError] = useState("");
   const visibleFindings = filter === "all" ? result.findings : result.findings.filter((finding) => finding.severity === filter);
+
+  async function publish(leaderboard: boolean) {
+    if (!result.reviewId || sharing) return;
+    setSharing(true);
+    setShareError("");
+    try {
+      const response = await fetch("/api/publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewId: result.reviewId, leaderboard }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not publish this roast.");
+      setShareUrl(`${window.location.origin}/roast/${data.id}`);
+      setPosted(Boolean(data.leaderboard));
+    } catch (error) { setShareError(error instanceof Error ? error.message : "Could not publish this roast."); }
+    finally { setSharing(false); }
+  }
+
+  async function unpublish() {
+    if (!result.reviewId || sharing) return;
+    setSharing(true);
+    setShareError("");
+    try {
+      const response = await fetch("/api/publish", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewId: result.reviewId }) });
+      if (!response.ok) throw new Error("Could not remove this public roast.");
+      setShareUrl("");
+      setPosted(false);
+    } catch (error) { setShareError(error instanceof Error ? error.message : "Could not remove this public roast."); }
+    finally { setSharing(false); }
+  }
 
   useEffect(() => {
     return () => {
@@ -236,6 +267,17 @@ export default function RoastResults({ result, language, onAgain, onJumpToLine }
           <RotateCcw size={13} /> Roast again
         </motion.button>
       </div>
+      {(result.reviewId || result.leaderboardStatus === "unavailable") && <div className="share-panel">
+        <div><strong>Share the damage</strong><p>Publishing makes your score, roast, and findings public. The full source file is not posted, but AI feedback may quote code snippets.</p></div>
+        <div className="share-actions">
+          {!shareUrl && <button onClick={() => void publish(false)} disabled={sharing}><Share2 size={15} /> Create shareable roast card</button>}
+          {!posted && <button onClick={() => void publish(true)} disabled={sharing}><Trophy size={15} /> Join Hall of Shame</button>}
+          {posted && <span className="posted-badge">On the leaderboard ✓</span>}
+        </div>
+        {result.leaderboardStatus === "unavailable" && !posted && <p className="import-error" role="alert">This roast was not added to the leaderboard. Check the storage and anonymous identity settings, then try posting again.</p>}
+        {shareUrl && <div className="share-preview"><img src={`${shareUrl}/opengraph-image`} alt="Your shareable roast card" /><div className="share-actions"><CopyButton value={shareUrl} label="link" /><a href={`${shareUrl}/opengraph-image`} download="roast-card.png">Download card</a><a href={shareUrl} target="_blank" rel="noopener noreferrer">Open public roast</a><a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">Share on X</a><a href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer">Share on LinkedIn</a><button onClick={() => void unpublish()} disabled={sharing}>Remove public roast</button></div></div>}
+        {shareError && <p className="import-error" role="alert">{shareError}</p>}
+      </div>}
     </motion.section>
   );
 }

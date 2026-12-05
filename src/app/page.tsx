@@ -6,6 +6,8 @@ import { Flame, ShieldCheck } from "lucide-react";
 import CodeEditor, { MAX_CODE_CHARS } from "@/components/CodeEditor";
 import RoastControls from "@/components/RoastControls";
 import RoastResults from "@/components/RoastResults";
+import GithubImport from "@/components/GithubImport";
+import Link from "next/link";
 import type { Intensity, Language, Persona, RoastResult } from "@/types";
 
 const loadingMessages = [
@@ -21,6 +23,7 @@ export default function Home() {
   const [language, setLanguage] = useState<Language>("JavaScript");
   const [intensity, setIntensity] = useState<Intensity>("savage");
   const [persona, setPersona] = useState<Persona>("tech_lead");
+  const [postToLeaderboard, setPostToLeaderboard] = useState(true);
   const [result, setResult] = useState<RoastResult | null>(null);
   const [resultLanguage, setResultLanguage] = useState<Language>("JavaScript");
   const [targetLine, setTargetLine] = useState<{ line: number; request: number } | null>(null);
@@ -28,10 +31,12 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [messageIndex, setMessageIndex] = useState(0);
+  const [username, setUsername] = useState("");
   const lenisRef = useRef<Lenis | null>(null);
 
   useEffect(() => {
     const splashTimer = window.setTimeout(() => setShowSplash(false), 1400);
+    fetch("/api/visitor").then((response) => response.ok ? response.json() : null).then((data) => { if (data?.username) setUsername(data.username); }).catch(() => {});
     return () => window.clearTimeout(splashTimer);
   }, []);
 
@@ -96,7 +101,7 @@ export default function Home() {
       const response = await fetch("/api/roast", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, language, intensity, persona }),
+        body: JSON.stringify({ code, language, intensity, persona, postToLeaderboard }),
       });
       const data = await response.json();
       if (!response.ok) {
@@ -143,6 +148,14 @@ export default function Home() {
     setResult(null);
   }
 
+  function importCode(nextCode: string, nextLanguage: Language) {
+    revisionRef.current += 1;
+    setCode(nextCode);
+    setLanguage(nextLanguage);
+    setResult(null);
+    setError("");
+  }
+
   return (
     <div className="app-bg">
       <AnimatePresence>
@@ -183,15 +196,13 @@ export default function Home() {
         transition={{ duration: 0.4 }}
         className="topbar"
       >
-        <div className="brand">
+        <Link href="/" className="brand">
           <span className="brand-mark">
             <Flame size={18} fill="white" color="white" />
           </span>{" "}
           roast my code
-        </div>
-        <span className="top-pill">
-          <i className="online-dot" /> GROQ POWERED
-        </span>
+        </Link>
+        <nav className="top-nav" aria-label="Main navigation"><Link href="/leaderboard">🏆 Leaderboard</Link>{username && <span className="visitor-name">{username}</span>}</nav>
       </motion.header>
 
       <main className="container">
@@ -214,6 +225,7 @@ export default function Home() {
           </p>
         </motion.section>
 
+        <GithubImport onImport={importCode} />
         <CodeEditor code={code} onChange={updateCode} language={language} onLanguageChange={updateLanguage} targetLine={targetLine} />
 
         <RoastControls
@@ -224,6 +236,8 @@ export default function Home() {
           onSubmit={submit}
           loading={loading}
           disabled={!code.trim()}
+          postToLeaderboard={postToLeaderboard}
+          onPostToLeaderboardChange={setPostToLeaderboard}
         />
 
         <AnimatePresence mode="wait">

@@ -6,4 +6,4 @@ export type Intensity = (typeof INTENSITIES)[number];
 export type Persona = (typeof PERSONAS)[number];
 export type Severity = "critical" | "high" | "medium" | "low";
 export type Finding = { title: string; severity: Severity; category: string; explanation: string; suggestion: string; line: number | null };
-export type RoastResult = { score: number; verdict: string; roast: string; summary: string; findings: Finding[]; improvedCode: string; improvements: string[] };
+export type RoastResult = { score: number; verdict: string; roast: string; summary: string; findings: Finding[]; improvedCode: string; improvements: string[]; reviewId?: string; leaderboardStatus?: "posted" | "unavailable" };

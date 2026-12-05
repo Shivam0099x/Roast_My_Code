@@ -24,6 +24,8 @@ export default function RoastControls({
   onSubmit,
   loading,
   disabled,
+  postToLeaderboard,
+  onPostToLeaderboardChange,
 }: {
   intensity: Intensity;
   onChange: (v: Intensity) => void;
@@ -32,6 +34,8 @@ export default function RoastControls({
   onSubmit: () => void;
   loading: boolean;
   disabled: boolean;
+  postToLeaderboard: boolean;
+  onPostToLeaderboardChange: (value: boolean) => void;
 }) {
   return (
     <motion.div
@@ -92,6 +96,11 @@ export default function RoastControls({
           })}
         </div>
       </div>
+
+      <label className="leaderboard-opt-in">
+        <input type="checkbox" checked={postToLeaderboard} onChange={(event) => onPostToLeaderboardChange(event.target.checked)} />
+        <span><strong>Post this roast to the leaderboard</strong><small>Your anonymous name, score, roast, and findings will be public. Feedback may quote snippets of your code.</small></span>
+      </label>
 
       <div className="controls-footer">
         <span className="privacy-note">

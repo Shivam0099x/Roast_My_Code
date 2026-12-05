@@ -6,6 +6,7 @@ export const roastRequestSchema = z.object({
   language: z.enum(LANGUAGES),
   intensity: z.enum(INTENSITIES),
   persona: z.enum(PERSONAS).default("tech_lead"),
+  postToLeaderboard: z.boolean().default(false),
 });
 
 const findingSchema = z.object({
